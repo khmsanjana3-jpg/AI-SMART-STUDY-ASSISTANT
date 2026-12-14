@@ -11,42 +11,35 @@ def split_sentences(text):
 
 def summarize(text):
     sentences = split_sentences(text)
-    sentences = [s for s in sentences if s.strip()]
 
     if len(sentences) <= 3:
         return text
 
-    return " ".join(sentences[:3])
+    words = re.findall(r'\b[a-zA-Z]+\b', text.lower())
+    word_freq = Counter(words)
 
-
-def explain(text):
-    return (
-        "Simple Explanation:\n\n"
-        + text
-        + "\n\nRead the material carefully and identify "
-        "the main ideas and important terms."
-    )
-
-
-def practice_questions(text):
-    sentences = split_sentences(text)
-    questions = []
+    scores = {}
 
     for sentence in sentences:
-        sentence = sentence.strip()
+        sentence_words = re.findall(
+            r'\b[a-zA-Z]+\b', sentence.lower()
+        )
+        scores[sentence] = sum(
+            word_freq[word] for word in sentence_words
+        )
 
-        if len(sentence.split()) > 5:
-            questions.append(
-                "Q: Explain the following idea:\n" + sentence
-            )
+    important = sorted(
+        sentences,
+        key=lambda sentence: scores[sentence],
+        reverse=True
+    )
 
-        if len(questions) == 5:
-            break
+    selected = important[:3]
 
-    if not questions:
-        return "Please enter more study material to generate questions."
-
-    return "\n\n".join(questions)
+    return " ".join(
+        sentence for sentence in sentences
+        if sentence in selected
+    )
 
 
 @app.route("/")
@@ -54,30 +47,40 @@ def home():
     return render_template("index.html")
 
 
-@app.route("/api/generate", methods=["POST"])
+@app.route("/generate", methods=["POST"])
 def generate():
     data = request.get_json()
 
-    material = data.get("material", "").strip()
-    task = data.get("task", "")
+    text = data.get("text", "").strip()
+    task = data.get("task", "summary")
 
-    if not material:
-        return jsonify({"result": "Please enter study material."})
+    if not text:
+        return jsonify({"error": "Please enter study material."}), 400
 
-    if task == "explain":
-        result = explain(material)
+    if task == "summary":
+        result = summarize(text)
 
-    elif task == "summary":
-        result = summarize(material)
+    elif task == "explain":
+        result = (
+            "Simple Explanation:\n\n" + text +
+            "\n\nThis is the main concept explained "
+            "in simple terms. Read it carefully and "
+            "identify the important points."
+        )
 
-    elif task == "quiz":
-        result = practice_questions(material)
+    elif task == "questions":
+        sentences = split_sentences(text)
+
+        result = "\n".join(
+            f"{i+1}. Explain: {sentence}"
+            for i, sentence in enumerate(sentences[:5])
+        )
 
     else:
-        result = "Please select a valid option."
+        result = summarize(text)
 
     return jsonify({"result": result})
 
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(host="0.0.0.0", port=10000)
