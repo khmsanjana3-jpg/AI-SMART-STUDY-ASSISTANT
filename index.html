@@ -1,0 +1,32 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>AI Smart Study Assistant</title>
+    <link rel="stylesheet"
+    href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<div class="container">
+    <h1>AI Smart Study Assistant</h1>
+    <p>Your Personal Learning Companion</p>
+
+    <textarea id="material"
+    placeholder="Paste your study material here..."></textarea>
+
+    <select id="task">
+        <option value="explain">Simple Explanation</option>
+        <option value="summary">Generate Summary</option>
+        <option value="quiz">Practice Questions</option>
+    </select>
+
+    <button onclick="generateResult()">Generate</button>
+
+    <h2>Result</h2>
+    <div id="result">Your result will appear here.</div>
+</div>
+
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
